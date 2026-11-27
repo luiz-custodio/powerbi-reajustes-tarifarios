@@ -1,0 +1,13 @@
+relationship Tarifas_Concessionaria
+	fromColumn: Tarifas.Concessionária
+	toColumn: Concessionária.Concessionária
+
+relationship Tarifas_Componente
+	fromColumn: Tarifas.Componente
+	toColumn: Componente.Código
+
+relationship 6c15dddf-19bf-4893-bd7f-0b198fb97541
+	joinOnDateBehavior: datePartOnly
+	fromColumn: Concessionária.'Último Reajuste'
+	toColumn: LocalDateTable_dd0ba206-33a8-4b41-8793-91663da3d91a.Date
+

@@ -1,0 +1,26 @@
+model Model
+	culture: pt-BR
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: pt-BR
+	valueFilterBehavior: independent
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 1
+
+annotation PBI_ProTooling = ["DevMode","MCP-PBIModeling"]
+
+annotation PBI_QueryOrder = ["Tarifas","Concessionária","Componente","Ano Referência","Tema","Modo Mapa","CaminhoArquivo"]
+
+ref table Tarifas
+ref table Concessionária
+ref table Componente
+ref table 'Ano Referência'
+ref table DateTableTemplate_430e8dca-5afe-4af8-ac7b-dfaf34d47530
+ref table LocalDateTable_dd0ba206-33a8-4b41-8793-91663da3d91a
+ref table Tema
+ref table 'Modo Mapa'
+
+ref cultureInfo pt-BR
+

@@ -1,0 +1,78 @@
+/// Dimensão de concessionárias (distribuidoras). Estado e data do último reajuste vêm da aba Impressão.
+table Concessionária
+	lineageTag: 5a8abd99-3a60-45fe-b31b-1919eeb48f73
+
+	/// Data do reajuste mais recente da concessionária em contexto.
+	measure 'Data do Reajuste' = MAX ( 'Concessionária'[Último Reajuste] )
+		formatString: dd/MM/yyyy
+		displayFolder: Reajuste
+		lineageTag: ce829fb3-49bf-4f2e-be8c-50fca5eb2ca4
+
+	/// Nome da concessionária (distribuidora de energia).
+	column Concessionária
+		dataType: string
+		isKey
+		lineageTag: 7534c3d3-7b63-4360-a0b6-c7fd1c80fe96
+		summarizeBy: none
+		sourceColumn: Concessionária
+
+	/// Estado ou região de atuação, quando informado na aba Impressão.
+	column Estado
+		dataType: string
+		lineageTag: 341744c5-9e75-41f9-9fd6-5d8fda187304
+		summarizeBy: none
+		sourceColumn: Estado
+
+	/// Data do reajuste tarifário mais recente registrado para a concessionária.
+	column 'Último Reajuste'
+		dataType: dateTime
+		formatString: dd/MM/yyyy
+		lineageTag: d503b844-1ae8-458a-ae45-935ab1b2908f
+		summarizeBy: none
+		sourceColumn: Último Reajuste
+
+		variation Variation
+			isDefault
+			relationship: 6c15dddf-19bf-4893-bd7f-0b198fb97541
+			defaultHierarchy: LocalDateTable_dd0ba206-33a8-4b41-8793-91663da3d91a.'Hierarquia de datas'
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column 'Mês Reajuste Nº'
+		dataType: int64
+		isHidden
+		lineageTag: 2ab91077-ac66-4f73-87e8-153f5be41c46
+		summarizeBy: sum
+		sourceColumn: Mês Reajuste Nº
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Mês em que ocorre o reajuste anual da concessionária.
+	column 'Mês Reajuste'
+		dataType: string
+		lineageTag: f3482970-c835-4643-a0a2-252ada7544e9
+		summarizeBy: none
+		sourceColumn: Mês Reajuste
+		sortByColumn: 'Mês Reajuste Nº'
+
+	partition Concessionária = m
+		mode: import
+		source =
+				let
+				    Fonte = Excel.Workbook(File.Contents(CaminhoArquivo), null, true),
+				    Tarifas = Table.PromoteHeaders(Fonte{[Item="TARIFAS",Kind="Sheet"]}[Data], [PromoteAllScalars=true]),
+				    Nomes = Table.SelectRows(Table.SelectColumns(Tarifas, {"Concessionária", "Ano"}), each [Concessionária] <> null and Text.Trim(Text.From([Concessionária])) <> "" and Value.Is([Ano], type number)),
+				    NomesNorm = Table.Distinct(Table.TransformColumns(Table.SelectColumns(Nomes, {"Concessionária"}), {{"Concessionária", each Text.Upper(Text.Trim(Text.From(_))), type text}})),
+				    Impressao = Table.PromoteHeaders(Fonte{[Item="Impressão",Kind="Sheet"]}[Data], [PromoteAllScalars=true]),
+				    ImpSel = Table.SelectRows(Table.SelectColumns(Impressao, {"Abreviação", "Estado", "Reajuste"}), each [Abreviação] <> null),
+				    ImpNorm = Table.Distinct(Table.TransformColumns(ImpSel, {{"Abreviação", each Text.Upper(Text.Trim(Text.From(_))), type text}}), {"Abreviação"}),
+				    Junta = Table.NestedJoin(NomesNorm, {"Concessionária"}, ImpNorm, {"Abreviação"}, "Imp", JoinKind.LeftOuter),
+				    Expande = Table.ExpandTableColumn(Junta, "Imp", {"Estado", "Reajuste"}, {"Estado", "Último Reajuste"}),
+				    EstadoLimpo = Table.TransformColumns(Expande, {{"Estado", each if _ = null then null else Text.Trim(Text.Remove(Text.From(_), {"(", ")"})), type text}}),
+				    DataReajuste = Table.TransformColumns(EstadoLimpo, {{"Último Reajuste", each try Date.From(_) otherwise null, type date}}),
+				    MesNumero = Table.AddColumn(DataReajuste, "Mês Reajuste Nº", each if [Último Reajuste] = null then null else Date.Month([Último Reajuste]), Int64.Type),
+				    MesNome = Table.AddColumn(MesNumero, "Mês Reajuste", each if [Último Reajuste] = null then null else Text.Proper(Date.ToText([Último Reajuste], "MMMM", "pt-BR")), type text),
+				    Ordenado = Table.Sort(MesNome, {{"Concessionária", Order.Ascending}})
+				in
+				    Ordenado
+

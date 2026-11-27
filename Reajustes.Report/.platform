@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "Reajustes"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "29d124e5-5f71-4f6f-9632-c879637ebe61"
+  }
+}

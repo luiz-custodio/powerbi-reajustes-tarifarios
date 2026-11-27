@@ -1,0 +1,380 @@
+/// Tabela fato: uma linha por concessionária, ano e componente tarifário (formato longo, obtido por unpivot da aba TARIFAS do Excel).
+table Tarifas
+	lineageTag: 2ec581b9-d301-464a-aa25-c293e529b75e
+
+	/// Ano do reajuste em análise: o ano escolhido no seletor 'Ano Referência' ou, sem seleção, o ano mais recente com tarifas (assim 2027 passa a ser o padrão automaticamente quando houver dados).
+	measure 'Ano Selecionado' = MAX ( 'Ano Referência'[Ano] )
+		formatString: 0
+		displayFolder: Período
+		lineageTag: 604dee6e-1d6d-43b2-b132-a2901b211b59
+
+	/// Último ano anterior ao ano selecionado com tarifa registrada no contexto atual (concessionária/componente). É o ano usado como base de comparação.
+	measure 'Ano Anterior' =
+			VAR AnoSel = [Ano Selecionado]
+			RETURN
+			    CALCULATE ( MAX ( 'Tarifas'[Ano] ), 'Tarifas'[Ano] < AnoSel )
+		formatString: 0
+		displayFolder: Período
+		lineageTag: dad570b4-6de8-492a-9d52-11c4f57f9156
+
+	/// Valor da tarifa no contexto atual. Só retorna valor quando um único componente está no contexto (somar componentes diferentes não faz sentido).
+	measure Tarifa = IF ( HASONEVALUE ( 'Componente'[Código] ), SUM ( 'Tarifas'[Valor] ) )
+		formatString: #,##0.00###
+		displayFolder: Tarifas
+		lineageTag: 6366bc19-ebb9-4d09-88df-026824c0970a
+
+	/// Tarifa vigente no ano selecionado.
+	measure 'Tarifa Atual' =
+			VAR AnoSel = [Ano Selecionado]
+			RETURN
+			    CALCULATE ( [Tarifa], 'Tarifas'[Ano] = AnoSel )
+		formatString: #,##0.00###
+		displayFolder: Tarifas
+		lineageTag: e850503a-e1ac-4fdb-b5ba-931e871be157
+
+	/// Tarifa do reajuste anterior (último ano com registro antes do ano selecionado).
+	measure 'Tarifa Anterior' =
+			VAR AnoAnt = [Ano Anterior]
+			RETURN
+			    IF ( NOT ISBLANK ( AnoAnt ), CALCULATE ( [Tarifa], 'Tarifas'[Ano] = AnoAnt ) )
+		formatString: #,##0.00###
+		displayFolder: Tarifas
+		lineageTag: b2f289b0-f090-44d6-8802-65710b098c55
+
+	/// Variação percentual da tarifa atual em relação à anterior. Em branco quando falta um dos dois valores.
+	measure 'Variação %' =
+			VAR Atual = [Tarifa Atual]
+			VAR Anterior = [Tarifa Anterior]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( Atual ) && NOT ISBLANK ( Anterior ) && Anterior <> 0,
+			        DIVIDE ( Atual - Anterior, Anterior )
+			    )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Variação
+		lineageTag: 4cbf7fbf-45c1-4596-9405-055e2ca4813c
+
+	/// Diferença entre a tarifa atual e a anterior, na unidade do componente.
+	measure 'Variação Absoluta' =
+			VAR Atual = [Tarifa Atual]
+			VAR Anterior = [Tarifa Anterior]
+			RETURN
+			    IF ( NOT ISBLANK ( Atual ) && NOT ISBLANK ( Anterior ), Atual - Anterior )
+		formatString: +#,##0.00###;-#,##0.00###;0
+		displayFolder: Variação
+		lineageTag: f8395abe-6ca5-4746-8a88-c5c7ad2fae1d
+
+	/// Quantidade de concessionárias com tarifas registradas no ano selecionado.
+	measure 'Concessionárias Reajustadas' =
+			VAR AnoSel = [Ano Selecionado]
+			RETURN
+			    CALCULATE (
+			        DISTINCTCOUNT ( 'Tarifas'[Concessionária] ),
+			        'Tarifas'[Ano] = AnoSel,
+			        REMOVEFILTERS ( 'Componente' )
+			    )
+		formatString: 0
+		displayFolder: Contagens
+		lineageTag: 00f5b471-0279-4bb1-9df7-5f2a9c1dccd9
+
+	/// Quantidade de componentes tarifários com valor no ano selecionado (no contexto da concessionária).
+	measure 'Componentes Reajustados' =
+			VAR AnoSel = [Ano Selecionado]
+			RETURN
+			    CALCULATE ( DISTINCTCOUNT ( 'Tarifas'[Componente] ), 'Tarifas'[Ano] = AnoSel )
+		formatString: 0
+		displayFolder: Contagens
+		lineageTag: 5ba2ea95-b9ec-489c-99d0-ee6b999a942a
+
+	/// Média simples da Variação % entre as concessionárias no contexto (para um componente).
+	measure 'Variação Média %' = AVERAGEX ( VALUES ( 'Concessionária'[Concessionária] ), [Variação %] )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Variação
+		lineageTag: fff9f3aa-1a66-48c3-b404-b46c934b992f
+
+	/// Média simples da Variação % entre os componentes tarifários no contexto (para uma concessionária).
+	measure 'Variação Média Componentes' = AVERAGEX ( VALUES ( 'Componente'[Código] ), [Variação %] )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Variação
+		lineageTag: de0c6501-b49e-4880-80f5-006312b78c25
+
+	/// Variação média da TE Fora Ponta entre as concessionárias reajustadas no ano selecionado.
+	measure 'Variação Média TE FP' = CALCULATE ( [Variação Média %], REMOVEFILTERS ( 'Componente' ), 'Componente'[Código] = "TE FP" )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Variação\Indicadores
+		lineageTag: 4673f059-f2f1-465e-8342-f19065638d0a
+
+	/// Variação média da TE Ponta entre as concessionárias reajustadas no ano selecionado.
+	measure 'Variação Média TE P' = CALCULATE ( [Variação Média %], REMOVEFILTERS ( 'Componente' ), 'Componente'[Código] = "TE P" )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Variação\Indicadores
+		lineageTag: 1ff484d8-2e0b-447d-a774-e05af19fd1dd
+
+	/// Variação média da TUSD Verde Fora Ponta A4 entre as concessionárias reajustadas no ano selecionado.
+	measure 'Variação Média TUSD Verde FP A4' = CALCULATE ( [Variação Média %], REMOVEFILTERS ( 'Componente' ), 'Componente'[Código] = "Tusd Verde FP A4" )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Variação\Indicadores
+		lineageTag: 43c4e5a1-6b48-40bb-9bea-4df5b85c125c
+
+	/// Variação média da Demanda Verde A4 entre as concessionárias reajustadas no ano selecionado.
+	measure 'Variação Média Demanda Verde A4' = CALCULATE ( [Variação Média %], REMOVEFILTERS ( 'Componente' ), 'Componente'[Código] = "Demanda A4" )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Variação\Indicadores
+		lineageTag: 02705c22-b6a6-4564-a3e4-c453c5bf4f0a
+
+	/// Nome do componente selecionado no seletor (texto para títulos dinâmicos).
+	measure 'Componente Selecionado' = SELECTEDVALUE ( 'Componente'[Componente], "Componente" )
+		displayFolder: Rótulos
+		lineageTag: 6207bd7e-80ef-47e2-b0d8-eeabc1be5e3c
+
+	/// Nome da concessionária selecionada (texto para títulos dinâmicos).
+	measure 'Concessionária Selecionada' = SELECTEDVALUE ( 'Concessionária'[Concessionária], "Selecione uma concessionária" )
+		displayFolder: Rótulos
+		lineageTag: f563bbf4-9fc2-474b-b9ea-a419ac207e28
+
+	/// Título dinâmico da página de visão geral.
+	measure 'Título Reajuste' = "Reajustes tarifários " & [Ano Selecionado]
+		displayFolder: Rótulos
+		lineageTag: 831af4cb-e28a-4618-bb7e-a8951030e6f8
+
+	/// Subtítulo dinâmico da página de visão geral.
+	measure 'Subtítulo Reajuste' = [Concessionárias Reajustadas] & " concessionárias com tarifas de " & [Ano Selecionado] & " comparadas ao reajuste anterior"
+		displayFolder: Rótulos
+		lineageTag: 3f9a9554-7642-48bb-9702-d449ddf86871
+
+	/// Título dinâmico do gráfico de variação por concessionária.
+	measure 'Título Gráfico Variação' = "Variação de " & [Componente Selecionado] & " por concessionária"
+		displayFolder: Rótulos
+		lineageTag: ec9d6870-9f9a-4f26-bf99-e5c5dbb2b2f1
+
+	/// Título dinâmico da tabela de comparação anterior x atual.
+	measure 'Título Tabela Comparação' = [Componente Selecionado] & " — tarifa anterior x " & [Ano Selecionado]
+		displayFolder: Rótulos
+		lineageTag: 802a55cc-8696-4ac3-96e1-91d63494c9e0
+
+	/// Título dinâmico da página de detalhe da concessionária.
+	measure 'Título Detalhe' = [Concessionária Selecionada] & " · reajuste " & [Ano Selecionado]
+		displayFolder: Rótulos
+		lineageTag: 5e768fc7-b6eb-41e1-aff6-565d9db4cf86
+
+	/// Título dinâmico do gráfico de evolução histórica.
+	measure 'Título Histórico' = "Evolução de " & [Componente Selecionado] & " (" & SELECTEDVALUE ( 'Componente'[Unidade], "" ) & ")"
+		displayFolder: Rótulos
+		lineageTag: e1a0fd6f-6a20-49fb-b125-721573cae118
+
+	/// Texto indicando o ano-base da comparação.
+	measure 'Rótulo Comparação' =
+			VAR AnoAnt = [Ano Anterior]
+			RETURN IF ( NOT ISBLANK ( AnoAnt ), "Comparado com " & AnoAnt, "Sem reajuste anterior" )
+		displayFolder: Rótulos
+		lineageTag: 45fc62ea-11fc-4459-bfd0-3b987e40b79f
+
+	/// Título dinâmico da tabela de componentes na página de detalhe.
+	measure 'Título Tabela Detalhe' =
+			VAR AnoAnt = [Ano Anterior]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( AnoAnt ),
+			        "Tarifas por componente — " & AnoAnt & " x " & [Ano Selecionado],
+			        "Tarifas por componente — " & [Ano Selecionado]
+			    )
+		displayFolder: Rótulos
+		lineageTag: 0039b695-7e04-453c-90d2-d8953180a7cf
+
+	/// Unidade de medida do componente em contexto (texto para tabelas).
+	measure 'Unid.' = SELECTEDVALUE ( 'Componente'[Unidade] )
+		displayFolder: Rótulos
+		lineageTag: 72c774d9-5f6a-4615-93a9-c4723587ec93
+
+	/// 1 quando o seletor Tema está em Escuro; 0 caso contrário.
+	measure 'Modo Escuro' = IF ( SELECTEDVALUE ( 'Tema'[Opção] ) = "Escuro", 1, 0 )
+		formatString: 0
+		displayFolder: Tema
+		lineageTag: 4d9bed39-b1a2-4563-bdf7-d466f36ab9fb
+
+	/// Cor de fundo da página conforme o tema.
+	measure 'Cor Fundo' = IF ( [Modo Escuro] = 1, "#0F1720", "#F3F6FA" )
+		displayFolder: Tema
+		lineageTag: 756db933-a7fe-4bbe-8ff3-54136cb343ce
+
+	/// Cor da faixa de cabeçalho conforme o tema.
+	measure 'Cor Cabeçalho' = IF ( [Modo Escuro] = 1, "#0B2A4A", "#003E7C" )
+		displayFolder: Tema
+		lineageTag: a8665d58-ddf2-4b12-8fa3-f57436b6b063
+
+	/// Cor de fundo dos cartões e visuais conforme o tema.
+	measure 'Cor Cartão' = IF ( [Modo Escuro] = 1, "#18222E", "#FFFFFF" )
+		displayFolder: Tema
+		lineageTag: 7f8f72f3-f238-4602-b465-1a610d085949
+
+	/// Cor das linhas alternadas de tabelas conforme o tema.
+	measure 'Cor Cartão Alternada' = IF ( [Modo Escuro] = 1, "#1C2734", "#F7F9FC" )
+		displayFolder: Tema
+		lineageTag: a24970ef-797e-4d74-8b4f-6a08aae90e5b
+
+	/// Cor principal de texto conforme o tema.
+	measure 'Cor Texto' = IF ( [Modo Escuro] = 1, "#E6EDF5", "#1F2A37" )
+		displayFolder: Tema
+		lineageTag: cce724c7-52f7-4de4-8379-0f13f5fe789e
+
+	/// Cor secundária de texto (rótulos) conforme o tema.
+	measure 'Cor Texto Suave' = IF ( [Modo Escuro] = 1, "#9AA8B8", "#5B6B7F" )
+		displayFolder: Tema
+		lineageTag: 95d4bc63-f08e-4ece-a30f-345ffbf45060
+
+	/// Cor dos títulos e valores em destaque conforme o tema.
+	measure 'Cor Título' = IF ( [Modo Escuro] = 1, "#BCE4FF", "#003E7C" )
+		displayFolder: Tema
+		lineageTag: c988df6b-2d1d-4a0e-aada-196ac0b2639a
+
+	/// Cor de destaque (barras de aumento, linha do gráfico) conforme o tema.
+	measure 'Cor Destaque' = IF ( [Modo Escuro] = 1, "#6FB3E0", "#003E7C" )
+		displayFolder: Tema
+		lineageTag: 4cfd65d1-3945-4f84-bc55-ee76a7e8ef25
+
+	/// Cor usada para variações negativas (quedas) conforme o tema.
+	measure 'Cor Queda' = IF ( [Modo Escuro] = 1, "#3FBF8F", "#2FA37A" )
+		displayFolder: Tema
+		lineageTag: b4e01d44-775f-4c6b-ad60-4e2c4d52e959
+
+	/// Cor de fundo dos cabeçalhos de tabela conforme o tema.
+	measure 'Cor Cabeçalho Tabela' = IF ( [Modo Escuro] = 1, "#1F2B3A", "#EEF2F7" )
+		displayFolder: Tema
+		lineageTag: 8516800c-f252-4195-9843-c182ecced77e
+
+	/// Cor de bordas e linhas de grade conforme o tema.
+	measure 'Cor Grade' = IF ( [Modo Escuro] = 1, "#2A3746", "#E3E8EF" )
+		displayFolder: Tema
+		lineageTag: 9264f4dc-f601-430b-9fd8-80c4205dd7af
+
+	/// Cor da Variação %: destaque para aumento, verde para queda.
+	measure 'Cor Variação' =
+			VAR v = [Variação %]
+			RETURN
+			    IF ( ISBLANK ( v ), [Cor Texto], IF ( v >= 0, [Cor Destaque], [Cor Queda] ) )
+		displayFolder: Tema
+		lineageTag: 3134ed29-1c8d-4afa-bc05-59e0cfac1a18
+
+	/// Cor de fundo do mapa de calor: azul para aumentos, verde para quedas, com intensidade proporcional e adaptada ao tema.
+	measure 'Cor Calor' =
+			VAR v = [Variação %]
+			VAR Escuro = [Modo Escuro] = 1
+			VAR Intensidade = IF ( v >= 0, MIN ( 1, v / 0.5 ), MIN ( 1, -v / 0.3 ) )
+			VAR BR = IF ( Escuro, 24, 255 )
+			VAR BG = IF ( Escuro, 34, 255 )
+			VAR BB = IF ( Escuro, 46, 255 )
+			VAR TR = IF ( v >= 0, IF ( Escuro, 59, 93 ), IF ( Escuro, 63, 47 ) )
+			VAR TG = IF ( v >= 0, IF ( Escuro, 125, 155 ), IF ( Escuro, 191, 163 ) )
+			VAR TB = IF ( v >= 0, IF ( Escuro, 196, 211 ), IF ( Escuro, 143, 122 ) )
+			VAR R = INT ( BR + ( TR - BR ) * Intensidade )
+			VAR G = INT ( BG + ( TG - BG ) * Intensidade )
+			VAR B = INT ( BB + ( TB - BB ) * Intensidade )
+			VAR Hex = "0123456789ABCDEF"
+			RETURN
+			    IF (
+			        ISBLANK ( v ),
+			        [Cor Cartão],
+			        "#"
+			            & MID ( Hex, INT ( R / 16 ) + 1, 1 ) & MID ( Hex, MOD ( R, 16 ) + 1, 1 )
+			            & MID ( Hex, INT ( G / 16 ) + 1, 1 ) & MID ( Hex, MOD ( G, 16 ) + 1, 1 )
+			            & MID ( Hex, INT ( B / 16 ) + 1, 1 ) & MID ( Hex, MOD ( B, 16 ) + 1, 1 )
+			    )
+		displayFolder: Tema
+		lineageTag: 16bdff31-1c22-4170-9a0c-0928187e1e2e
+
+	/// Variação % como texto para o mapa de calor: mostra "–" quando não há dado, para a célula nunca ficar vazia (e receber a cor de fundo do tema).
+	measure 'Variação % (mapa)' =
+			VAR v = [Variação %]
+			VAR b = [Variação Bruta]
+			RETURN
+			    IF (
+			        ISBLANK ( v ),
+			        "–",
+			        IF (
+			            [Modo Mapa Absoluto] = 1,
+			            FORMAT ( b, "+#,##0.00;-#,##0.00;0.00" ) & " " & [Unidade Bruta],
+			            FORMAT ( v, "+0.0%;-0.0%;0.0%" )
+			        )
+			    )
+		displayFolder: Variação
+		lineageTag: 53c3546a-00c1-4ca1-aaae-bcdcc5f857db
+
+	/// 1 quando o mapa está no modo R$/MWh (variação bruta); 0 no modo Variação %.
+	measure 'Modo Mapa Absoluto' = IF ( SELECTEDVALUE ( 'Modo Mapa'[Modo] ) = "R$/MWh", 1, 0 )
+		formatString: 0
+		displayFolder: Variação
+		lineageTag: e169d4e9-6de1-4a33-a878-04b9918673aa
+
+	/// Unidade da variação bruta: energia e TUSD em R$/MWh, reativo em R$/MVArh, demanda em R$/kW, tributos em pontos percentuais.
+	measure 'Unidade Bruta' =
+			VAR u = SELECTEDVALUE ( 'Componente'[Unidade] )
+			RETURN
+			    SWITCH ( u, "R$/kWh", "R$/MWh", "R$/kvarh", "R$/MVArh", "%", "p.p.", u )
+		displayFolder: Variação
+		lineageTag: 1760a23a-979f-4386-997c-f1291c833bd7
+
+	/// Variação bruta da tarifa entre o reajuste anterior e o atual, convertida para R$/MWh quando a tarifa é em R$/kWh.
+	measure 'Variação Bruta' =
+			VAR d = [Variação Absoluta]
+			VAR u = SELECTEDVALUE ( 'Componente'[Unidade] )
+			RETURN
+			    IF ( ISBLANK ( d ), BLANK (), SWITCH ( u, "R$/kWh", d * 1000, "R$/kvarh", d * 1000, "%", d * 100, d ) )
+		formatString: +#,##0.00;-#,##0.00;0.00
+		displayFolder: Variação
+		lineageTag: a062cb9e-fbc5-482c-84e8-ec63ada1e54e
+
+	/// Título dinâmico do mapa de variações conforme o modo selecionado.
+	measure 'Título Mapa' = IF ( [Modo Mapa Absoluto] = 1, "Variação bruta por concessionária e componente (energia e TUSD em R$/MWh, demanda em R$/kW)", "Variação % por concessionária e componente" )
+		displayFolder: Rótulos
+		lineageTag: e7cfbe79-db8b-4c39-9336-f7a319f93604
+
+	column Concessionária
+		dataType: string
+		isHidden
+		isAvailableInMdx: false
+		lineageTag: 1427ab8d-ede2-4dda-bd52-739d0ab9a1cf
+		summarizeBy: none
+		sourceColumn: Concessionária
+
+	/// Ano de referência da tarifa (ano do reajuste).
+	column Ano
+		dataType: int64
+		formatString: 0
+		lineageTag: 33c70f60-3848-4f6b-b435-8ef890b02e2f
+		summarizeBy: none
+		sourceColumn: Ano
+
+	column Componente
+		dataType: string
+		isHidden
+		isAvailableInMdx: false
+		lineageTag: 9d31359a-9e46-4741-a841-cd16d9b0c231
+		summarizeBy: none
+		sourceColumn: Componente
+
+	column Valor
+		dataType: double
+		isHidden
+		formatString: #,##0.00###
+		isAvailableInMdx: false
+		lineageTag: 993331d3-e698-48bb-a2d8-fa1824b67d32
+		summarizeBy: none
+		sourceColumn: Valor
+
+	partition Tarifas = m
+		mode: import
+		source =
+				let
+				    Fonte = Excel.Workbook(File.Contents(CaminhoArquivo), null, true),
+				    Planilha = Fonte{[Item="TARIFAS",Kind="Sheet"]}[Data],
+				    Cabecalho = Table.PromoteHeaders(Planilha, [PromoteAllScalars=true]),
+				    Selecao = Table.SelectColumns(Cabecalho, {"Concessionária", "Ano", "PIS/PASEP", "COFINS", "Reativo", "TE FP", "TE P", "Tusd Verde FP A4", "Tusd Verde P A4", "Demanda A4", "Tusd Verde FP A3a", "Tusd Verde P A3a", "Demanda A3a", "Tusd Azul A4", "Demanda FP A4", "Demanda P A4", "Tusd Azul A3a", "Demanda FP A3a", "Demanda P A3a", "Tusd Azul A3", "Demanda FP A3", "Demanda P A3", "Tusd Azul A2", "Demanda FP A2", "Demanda P A2", "CDE COVID", "CDE E H"}),
+				    Linhas = Table.SelectRows(Selecao, each [Concessionária] <> null and Text.Trim(Text.From([Concessionária])) <> "" and Value.Is([Ano], type number)),
+				    NomeNormalizado = Table.TransformColumns(Linhas, {{"Concessionária", each Text.Upper(Text.Trim(Text.From(_))), type text}}),
+				    SemDuplicados = Table.Distinct(NomeNormalizado, {"Concessionária", "Ano"}),
+				    Longo = Table.UnpivotOtherColumns(SemDuplicados, {"Concessionária", "Ano"}, "Componente", "Valor"),
+				    Numericos = Table.SelectRows(Longo, each Value.Is([Valor], type number)),
+				    Tipos = Table.TransformColumnTypes(Numericos, {{"Ano", Int64.Type}, {"Componente", type text}, {"Valor", type number}})
+				in
+				    Tipos
+

@@ -1,0 +1,26 @@
+/// Tabela desconectada usada pelo seletor de ano do reajuste. Os anos vêm da aba TARIFAS.
+table 'Ano Referência'
+	lineageTag: 2faaeeca-1cbd-4734-9c32-1d188d0d2536
+
+	/// Ano do reajuste a ser analisado. Sem seleção, o relatório usa o ano mais recente.
+	column Ano
+		dataType: int64
+		isKey
+		formatString: 0
+		lineageTag: 761532c2-e737-4529-affe-a9e1c6c359f7
+		summarizeBy: none
+		sourceColumn: Ano
+
+	partition 'Ano Referência' = m
+		mode: import
+		source =
+				let
+				    Fonte = Excel.Workbook(File.Contents(CaminhoArquivo), null, true),
+				    Tarifas = Table.PromoteHeaders(Fonte{[Item="TARIFAS",Kind="Sheet"]}[Data], [PromoteAllScalars=true]),
+				    Anos = List.Distinct(List.Select(Tarifas[Ano], each Value.Is(_, type number))),
+				    Tabela = Table.FromList(Anos, Splitter.SplitByNothing(), {"Ano"}),
+				    Tipos = Table.TransformColumnTypes(Tabela, {{"Ano", Int64.Type}}),
+				    Ordenado = Table.Sort(Tipos, {{"Ano", Order.Descending}})
+				in
+				    Ordenado
+

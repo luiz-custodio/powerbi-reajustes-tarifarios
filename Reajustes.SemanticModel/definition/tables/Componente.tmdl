@@ -1,0 +1,107 @@
+/// Dimensão dos componentes tarifários (TE, TUSD, Demanda, encargos e tributos) com grupo, modalidade, subgrupo, posto e unidade.
+table Componente
+	lineageTag: f55b2b95-ebc6-4cea-ba04-dcc2da1af163
+
+	column Código
+		dataType: string
+		isHidden
+		isKey
+		isAvailableInMdx: false
+		lineageTag: 3cdf0640-a07e-4907-b596-6d17799141b7
+		summarizeBy: none
+		sourceColumn: Código
+
+	/// Nome do componente tarifário (ex.: TE Fora Ponta, TUSD Verde FP A4, Demanda Azul P A4).
+	column Componente
+		dataType: string
+		lineageTag: ad77b6fd-6831-4528-8f04-c26a29c1fc90
+		summarizeBy: none
+		sourceColumn: Componente
+		sortByColumn: Ordem
+
+	/// Agrupamento por subgrupo e modalidade, com A4 em primeiro lugar: Energia (TE), A4 · Verde, A4 · Azul, A3a · Verde, A3a · Azul, A3 · Azul, A2 · Azul, Encargos, Tributos e Reativo.
+	column Grupo
+		dataType: string
+		lineageTag: 455c117f-715d-43ca-86e6-b82a1047c3cf
+		summarizeBy: none
+		sourceColumn: Grupo
+		sortByColumn: 'Grupo Ordem'
+
+	/// Modalidade tarifária a que o componente se aplica (Verde, Azul ou ambas).
+	column Modalidade
+		dataType: string
+		lineageTag: b427c4cc-eb5a-454e-81a0-7eab443581d5
+		summarizeBy: none
+		sourceColumn: Modalidade
+
+	/// Subgrupo de tensão (A4, A3a, A3, A2) ou Todos.
+	column Subgrupo
+		dataType: string
+		lineageTag: 3ad3ff0b-4724-4ce2-aa46-6194e484fa7b
+		summarizeBy: none
+		sourceColumn: Subgrupo
+
+	/// Posto tarifário: Ponta, Fora Ponta ou Único.
+	column Posto
+		dataType: string
+		lineageTag: 79b5ddd6-e860-4bc4-a5c5-0cbc41256cbb
+		summarizeBy: none
+		sourceColumn: Posto
+
+	/// Unidade de medida do componente (R$/kWh, R$/kW, R$/kvarh ou %).
+	column Unidade
+		dataType: string
+		lineageTag: 8481ddab-78ba-476e-92e8-f30f9b2d7a66
+		summarizeBy: none
+		sourceColumn: Unidade
+
+	column Ordem
+		dataType: int64
+		isHidden
+		lineageTag: 163479be-396e-4144-856a-176cf3b85bf6
+		summarizeBy: none
+		sourceColumn: Ordem
+
+	column 'Grupo Ordem'
+		dataType: int64
+		isHidden
+		lineageTag: 312819c0-5493-4c0a-a75c-2205c3f121a7
+		summarizeBy: none
+		sourceColumn: Grupo Ordem
+
+	partition Componente = m
+		mode: import
+		source =
+				let
+				    Fonte = #table(
+				        type table [Código = text, Componente = text, Grupo = text, Modalidade = text, Subgrupo = text, Posto = text, Unidade = text, Ordem = Int64.Type, #"Grupo Ordem" = Int64.Type],
+				        {
+				            {"TE FP", "TE Fora Ponta", "Energia (TE)", "Verde e Azul", "Todos", "Fora Ponta", "R$/kWh", 1, 1},
+				            {"TE P", "TE Ponta", "Energia (TE)", "Verde e Azul", "Todos", "Ponta", "R$/kWh", 2, 1},
+				            {"Tusd Verde FP A4", "TUSD Verde FP A4", "A4 · Verde", "Verde", "A4", "Fora Ponta", "R$/kWh", 3, 2},
+				            {"Tusd Verde P A4", "TUSD Verde P A4", "A4 · Verde", "Verde", "A4", "Ponta", "R$/kWh", 4, 2},
+				            {"Demanda A4", "Demanda Verde A4", "A4 · Verde", "Verde", "A4", "Único", "R$/kW", 5, 2},
+				            {"Tusd Azul A4", "TUSD Azul A4", "A4 · Azul", "Azul", "A4", "Único", "R$/kWh", 6, 3},
+				            {"Demanda FP A4", "Demanda Azul FP A4", "A4 · Azul", "Azul", "A4", "Fora Ponta", "R$/kW", 7, 3},
+				            {"Demanda P A4", "Demanda Azul P A4", "A4 · Azul", "Azul", "A4", "Ponta", "R$/kW", 8, 3},
+				            {"Tusd Verde FP A3a", "TUSD Verde FP A3a", "A3a · Verde", "Verde", "A3a", "Fora Ponta", "R$/kWh", 9, 4},
+				            {"Tusd Verde P A3a", "TUSD Verde P A3a", "A3a · Verde", "Verde", "A3a", "Ponta", "R$/kWh", 10, 4},
+				            {"Demanda A3a", "Demanda Verde A3a", "A3a · Verde", "Verde", "A3a", "Único", "R$/kW", 11, 4},
+				            {"Tusd Azul A3a", "TUSD Azul A3a", "A3a · Azul", "Azul", "A3a", "Único", "R$/kWh", 12, 5},
+				            {"Demanda FP A3a", "Demanda Azul FP A3a", "A3a · Azul", "Azul", "A3a", "Fora Ponta", "R$/kW", 13, 5},
+				            {"Demanda P A3a", "Demanda Azul P A3a", "A3a · Azul", "Azul", "A3a", "Ponta", "R$/kW", 14, 5},
+				            {"Tusd Azul A3", "TUSD Azul A3", "A3 · Azul", "Azul", "A3", "Único", "R$/kWh", 15, 6},
+				            {"Demanda FP A3", "Demanda Azul FP A3", "A3 · Azul", "Azul", "A3", "Fora Ponta", "R$/kW", 16, 6},
+				            {"Demanda P A3", "Demanda Azul P A3", "A3 · Azul", "Azul", "A3", "Ponta", "R$/kW", 17, 6},
+				            {"Tusd Azul A2", "TUSD Azul A2", "A2 · Azul", "Azul", "A2", "Único", "R$/kWh", 18, 7},
+				            {"Demanda FP A2", "Demanda Azul FP A2", "A2 · Azul", "Azul", "A2", "Fora Ponta", "R$/kW", 19, 7},
+				            {"Demanda P A2", "Demanda Azul P A2", "A2 · Azul", "Azul", "A2", "Ponta", "R$/kW", 20, 7},
+				            {"CDE COVID", "CDE COVID", "Encargos", "Verde e Azul", "Todos", "Único", "R$/kWh", 21, 8},
+				            {"CDE E H", "CDE Escassez Hídrica", "Encargos", "Verde e Azul", "Todos", "Único", "R$/kWh", 22, 8},
+				            {"PIS/PASEP", "PIS/PASEP", "Tributos", "Verde e Azul", "Todos", "Único", "%", 23, 9},
+				            {"COFINS", "COFINS", "Tributos", "Verde e Azul", "Todos", "Único", "%", 24, 9},
+				            {"Reativo", "Energia Reativa", "Reativo", "Verde e Azul", "Todos", "Único", "R$/kvarh", 25, 10}
+				        })
+				in
+				    Fonte
+

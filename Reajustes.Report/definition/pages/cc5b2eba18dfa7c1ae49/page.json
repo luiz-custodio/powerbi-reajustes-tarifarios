@@ -1,0 +1,111 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
+  "name": "cc5b2eba18dfa7c1ae49",
+  "displayName": "Concessionária",
+  "displayOption": "FitToPage",
+  "height": 720,
+  "width": 1280,
+  "objects": {
+    "background": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#F3F6FA'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "visualInteractions": [
+    {
+      "source": "bf3733588568d3109338",
+      "target": "16a2303c01d3b60b3dd7",
+      "type": "NoFilter"
+    },
+    {
+      "source": "bf3733588568d3109338",
+      "target": "6eeac3b73c7b85e6c914",
+      "type": "NoFilter"
+    },
+    {
+      "source": "bf3733588568d3109338",
+      "target": "b9aa8fc4e5945df9a67e",
+      "type": "NoFilter"
+    },
+    {
+      "source": "bf3733588568d3109338",
+      "target": "2f57cd252d870a754438",
+      "type": "NoFilter"
+    },
+    {
+      "source": "bf3733588568d3109338",
+      "target": "3ea01ce42c1e3d483989",
+      "type": "NoFilter"
+    },
+    {
+      "source": "16a2303c01d3b60b3dd7",
+      "target": "63126d1f80910e6572d8",
+      "type": "NoFilter"
+    },
+    {
+      "source": "16a2303c01d3b60b3dd7",
+      "target": "6eeac3b73c7b85e6c914",
+      "type": "NoFilter"
+    },
+    {
+      "source": "16a2303c01d3b60b3dd7",
+      "target": "b9aa8fc4e5945df9a67e",
+      "type": "NoFilter"
+    },
+    {
+      "source": "16a2303c01d3b60b3dd7",
+      "target": "2f57cd252d870a754438",
+      "type": "NoFilter"
+    },
+    {
+      "source": "16a2303c01d3b60b3dd7",
+      "target": "3ea01ce42c1e3d483989",
+      "type": "NoFilter"
+    },
+    {
+      "source": "63126d1f80910e6572d8",
+      "target": "16a2303c01d3b60b3dd7",
+      "type": "NoFilter"
+    },
+    {
+      "source": "63126d1f80910e6572d8",
+      "target": "6eeac3b73c7b85e6c914",
+      "type": "NoFilter"
+    },
+    {
+      "source": "63126d1f80910e6572d8",
+      "target": "b9aa8fc4e5945df9a67e",
+      "type": "NoFilter"
+    },
+    {
+      "source": "63126d1f80910e6572d8",
+      "target": "2f57cd252d870a754438",
+      "type": "NoFilter"
+    },
+    {
+      "source": "63126d1f80910e6572d8",
+      "target": "3ea01ce42c1e3d483989",
+      "type": "NoFilter"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+/// Seletor de tema visual do relatório (Claro ou Escuro). Tabela desconectada, usada apenas pelas medidas de cor.
+table Tema
+	lineageTag: 07dbe143-7b58-4ac7-b18e-97b46c2450e4
+
+	/// Tema visual: Claro ou Escuro.
+	column Opção
+		dataType: string
+		lineageTag: e627a9ad-f9fa-4c1f-bfcf-dd5861f879b9
+		summarizeBy: none
+		sourceColumn: Opção
+		sortByColumn: Ordem
+
+	column Ordem
+		dataType: int64
+		isHidden
+		lineageTag: d19322e4-3629-46dd-a80f-d4f3d7626aa0
+		summarizeBy: none
+		sourceColumn: Ordem
+
+	partition Tema = m
+		mode: import
+		source =
+				let
+				    Fonte = #table(type table [Opção = text, Ordem = Int64.Type], {{"Claro", 1}, {"Escuro", 2}})
+				in
+				    Fonte
+

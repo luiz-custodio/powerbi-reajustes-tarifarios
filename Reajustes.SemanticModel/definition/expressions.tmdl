@@ -1,0 +1,6 @@
+/// Caminho completo do arquivo Excel 'Tarifas Estudo.xlsx' com as tarifas das concessionárias.
+expression CaminhoArquivo = "C:\Users\luiz\Documents\Reajustes BI\Tarifas Estudo.xlsx" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 3659cadf-cfb0-413c-b657-40b20bfcd924
+
+	annotation PBI_ResultType = Text
+

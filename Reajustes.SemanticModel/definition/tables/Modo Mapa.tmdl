@@ -1,0 +1,27 @@
+/// Seletor do mapa de variações: mostrar variação percentual ou variação bruta (R$/MWh). Tabela desconectada.
+table 'Modo Mapa'
+	lineageTag: 76063893-6761-46c2-ab22-0fd1b999fc4e
+
+	/// Modo de exibição do mapa: "Variação %" ou "R$/MWh".
+	column Modo
+		dataType: string
+		lineageTag: 28b7f64e-4a1a-49e6-96c6-22b34cb2faa2
+		summarizeBy: none
+		sourceColumn: Modo
+		sortByColumn: Ordem
+
+	column Ordem
+		dataType: int64
+		isHidden
+		lineageTag: 99f2dd23-0bdc-4376-b7a1-0799b6a793c6
+		summarizeBy: none
+		sourceColumn: Ordem
+
+	partition 'Modo Mapa' = m
+		mode: import
+		source =
+				let
+				    Fonte = #table(type table [Modo = text, Ordem = Int64.Type], {{"Variação %", 1}, {"R$/MWh", 2}})
+				in
+				    Fonte
+
